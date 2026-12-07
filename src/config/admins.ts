@@ -8,4 +8,5 @@ export const ADMIN_USER_IDS: string[] = [
   "6aa436d32df875cca8324cd8", // Supbase test
   "6aa53bfae482469c59899ecd",
   "6aa5517cff6746d43ecde28c",
+  "6b171272a0de57acf31df83b", // Sai Amirthesh
 ];
