@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { signOut } from "@/lib/auth-client";
 import { AuthLoadingScreen } from "@/features/auth/auth-loading-screen";
-import { authRequestTimeout, useAuthPending } from "@/features/auth/use-auth-pending";
+import { authRequestTimeout, useAuthPending, waitForAuthLoadingScreen } from "@/features/auth/use-auth-pending";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -27,13 +27,15 @@ export function ProfileSignOutButton() {
     if (isSigningOut) return;
     setIsSigningOut(true);
     try {
-      const result = await signOut({ fetchOptions: { timeout: authRequestTimeout } });
+      const [result] = await Promise.all([
+        signOut({ fetchOptions: { timeout: authRequestTimeout } }),
+        waitForAuthLoadingScreen(),
+      ]);
       if (result.error) throw new Error("Sign-out failed.");
       setOpen(false);
       window.location.replace("/");
     } catch {
       toast.error("Couldn’t sign out. Try again.");
-    } finally {
       setIsSigningOut(false);
     }
   };

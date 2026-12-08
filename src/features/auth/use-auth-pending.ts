@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 
 export const authRequestTimeout = 15_000;
 
+export function waitForAuthLoadingScreen() {
+  return new Promise<void>((resolve) => window.setTimeout(resolve, 1000));
+}
+
 export function useAuthPending() {
   const [pending, setPending] = useState(false);
 

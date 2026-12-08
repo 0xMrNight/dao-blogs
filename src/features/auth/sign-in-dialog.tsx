@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { signIn } from "@/lib/auth-client";
 import { AuthLoadingScreen } from "./auth-loading-screen";
 import { getReturnPath } from "./return-path";
-import { authRequestTimeout, useAuthPending } from "./use-auth-pending";
+import { authRequestTimeout, useAuthPending, waitForAuthLoadingScreen } from "./use-auth-pending";
 
 export function SignInDialog({
   open,
@@ -77,15 +77,21 @@ function GoogleSignIn({
       const returnPath = getReturnPath(
         returnTo ?? (window.location.pathname + window.location.search + window.location.hash),
       );
-      const result = await signIn.social({
-        provider: "google",
-        callbackURL: returnPath,
-        errorCallbackURL: `/sign-in/error?returnTo=${encodeURIComponent(returnPath)}`,
-      }, { timeout: authRequestTimeout });
-      if (result.error || !result.data?.redirect || !result.data.url) setError(true);
+      const [result] = await Promise.all([
+        signIn.social({
+          provider: "google",
+          callbackURL: returnPath,
+          errorCallbackURL: `/sign-in/error?returnTo=${encodeURIComponent(returnPath)}`,
+          disableRedirect: true,
+        }, { timeout: authRequestTimeout }),
+        waitForAuthLoadingScreen(),
+      ]);
+      if (result.error || !result.data?.url) throw new Error("Google sign-in failed to start.");
+      const googleUrl = new URL(result.data.url);
+      if (googleUrl.origin !== "https://accounts.google.com") throw new Error("Unexpected sign-in destination.");
+      window.location.assign(googleUrl.href);
     } catch {
       setError(true);
-    } finally {
       setPending(false);
     }
   }
