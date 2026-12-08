@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { signIn } from "@/lib/auth-client";
 import { AuthLoadingScreen } from "./auth-loading-screen";
 import { getReturnPath } from "./return-path";
+import { authRequestTimeout, useAuthPending } from "./use-auth-pending";
 
 export function SignInDialog({
   open,
@@ -65,7 +66,7 @@ function GoogleSignIn({
   returnTo?: string;
   buttonRef: RefObject<HTMLButtonElement | null>;
 }) {
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useAuthPending();
   const [error, setError] = useState(false);
 
   async function continueWithGoogle() {
@@ -76,20 +77,17 @@ function GoogleSignIn({
       const returnPath = getReturnPath(
         returnTo ?? (window.location.pathname + window.location.search + window.location.hash),
       );
-      const [result] = await Promise.all([
-        signIn.social({
-          provider: "google",
-          callbackURL: returnPath,
-          errorCallbackURL: `/sign-in/error?returnTo=${encodeURIComponent(returnPath)}`,
-        }),
-        new Promise((resolve) => setTimeout(resolve, 1000)),
-      ]);
-      if (!result.error && result.data?.redirect) return;
+      const result = await signIn.social({
+        provider: "google",
+        callbackURL: returnPath,
+        errorCallbackURL: `/sign-in/error?returnTo=${encodeURIComponent(returnPath)}`,
+      }, { timeout: authRequestTimeout });
+      if (result.error || !result.data?.redirect || !result.data.url) setError(true);
     } catch {
-      // The inline message also covers a network failure before Google opens.
+      setError(true);
+    } finally {
+      setPending(false);
     }
-    setError(true);
-    setPending(false);
   }
 
   return (

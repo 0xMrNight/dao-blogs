@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signOut } from "@/lib/auth-client";
 import { AuthLoadingScreen } from "@/features/auth/auth-loading-screen";
+import { authRequestTimeout, useAuthPending } from "@/features/auth/use-auth-pending";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -19,22 +20,20 @@ import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 
 export function ProfileSignOutButton() {
-  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useAuthPending();
   const [open, setOpen] = useState(false);
 
   const handleSignOut = async () => {
     if (isSigningOut) return;
     setIsSigningOut(true);
     try {
-      const [result] = await Promise.all([
-        signOut(),
-        new Promise((resolve) => setTimeout(resolve, 1000)),
-      ]);
+      const result = await signOut({ fetchOptions: { timeout: authRequestTimeout } });
       if (result.error) throw new Error("Sign-out failed.");
       setOpen(false);
       window.location.replace("/");
     } catch {
       toast.error("Couldn’t sign out. Try again.");
+    } finally {
       setIsSigningOut(false);
     }
   };
